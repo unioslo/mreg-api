@@ -3802,6 +3802,10 @@ class BacnetIDManager(WriteResourceManager[BacnetID]):
         """
         return self._client.get_typed(self.endpoint, list[BacnetID], params={"id__range": f"{start},{end}"})
 
+    @overload
+    def get_by_host(self, host: str | HostName | Host, *, required: Literal[False]) -> BacnetID | None: ...
+    @overload
+    def get_by_host(self, host: str | HostName | Host, *, required: Literal[True] = ...) -> BacnetID: ...
     def get_by_host(self, host: str | HostName | Host, *, required: bool = True) -> BacnetID | None:
         """Get the BacnetID record for a host by its FQDN.
 
@@ -3813,7 +3817,7 @@ class BacnetIDManager(WriteResourceManager[BacnetID]):
             EntityNotFound: If `required` is True and no BacnetID record is found.
         """
         name = resolve_host_name(host, self._client)
-        obj = self._fetch_by_field("hostname", name)
+        obj = self._fetch_by_field("host__name", name)
         if required and obj is None:
             raise EntityNotFound(
                 f"BacnetID record for host {name!r} not found.", model=self.model, identifier=name
