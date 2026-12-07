@@ -63,7 +63,21 @@ def bacnet_host(
     resource_tracker: ResourceTracker,
     zone: Zone,
 ) -> Host:
-    name = f"{test_prefix}bacnet.{zone.name}"
+    name = f"{test_prefix}bacnet01.{zone.name}"
+    h = integration_client.host.create(name=name)
+    assert h is not None
+    resource_tracker.add(lambda: integration_client.host.delete(h))
+    return h
+
+
+@pytest.fixture(scope="module")
+def bacnet_host2(
+    integration_client: MregClient,
+    test_prefix: str,
+    resource_tracker: ResourceTracker,
+    zone: Zone,
+) -> Host:
+    name = f"{test_prefix}bacnet02.{zone.name}"
     h = integration_client.host.create(name=name)
     assert h is not None
     resource_tracker.add(lambda: integration_client.host.delete(h))
@@ -642,13 +656,16 @@ def test_sshfp_delete_by_object(
 def test_bacnetid_create(
     integration_client: MregClient,
     bacnet_host: Host,
+    bacnet_host2: Host,
     resource_tracker: ResourceTracker,
 ) -> None:
-    integration_client.bacnetid.create(host=bacnet_host, id=9001)
-    bacnet = integration_client.bacnetid.get_by_host(bacnet_host)
-    assert bacnet is not None
-    resource_tracker.add(lambda: integration_client.bacnetid.delete(bacnet))
-    assert bacnet.id == 9001
+    bacnet_one = integration_client.bacnetid.create(host=bacnet_host, id=9001)
+    integration_client.bacnetid.create(host=bacnet_host2, id=9002)
+
+    # Ensure lookup filtering by host works as expected
+    result = integration_client.bacnetid.get_by_host(bacnet_host)
+    assert result is not None
+    assert result.id == bacnet_one.id == 9001
 
 
 def test_bacnetid_get_by_id(
